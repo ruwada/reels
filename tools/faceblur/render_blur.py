@@ -8,7 +8,7 @@ B=json.load(open(boxes_json)); W,H=1080,1920
 from common import vf_for
 vf=vf_for(src)+",scale=1080:1920:flags=lanczos,eq=contrast=1.06:saturation=1.08,format=bgr24"
 p=subprocess.Popen(['ffmpeg','-v','error','-i',src,'-vf',vf,'-f','rawvideo','-'],stdout=subprocess.PIPE)
-e=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s','1080x1920','-r','30','-i','-','-i',src,'-map','0:v','-map','1:a','-c:v','libx264','-crf','10','-preset','medium','-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-c:a','aac','-b:a','192k','-shortest',out],stdin=subprocess.PIPE)
+e=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s','1080x1920','-r','30','-i','-','-i',src,'-map','0:v','-map','1:a?','-c:v','libx264','-crf','10','-preset','medium','-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-c:a','aac','-b:a','192k','-shortest',out],stdin=subprocess.PIPE)
 i=0
 while True:
     buf=p.stdout.read(W*H*3)
