@@ -5,6 +5,7 @@ all lowercase, no box, a soft shadow; every screen pops in from 118 % in 0.15 s.
 Used by render.py when edit.json has "subs": {"style": "pop", ...}. Options (all optional):
   "hl": "#FFD43B"  key-word colour     "text": "#FFFFFF"  small words
   "top": 1230      top of the block    "big": 112          max key-word size, px
+  "stroke": "#0B2A24"  dark outline (for light footage)    "fit": 0.74  width per letter, em (raise if long words clip)
 Hook / CTA plates with "style": "pop" use the same look: small line, big word, coloured tag.
 """
 import html, re
@@ -46,7 +47,9 @@ def plan(words, total):
 
 def css(o):
     hl, tx = o.get("hl", "#FFD43B"), o.get("text", "#FFFFFF")
-    return f"""
+    st = (f".pop .big,.pop .sm{{-webkit-text-stroke:{o.get('stroke_w', 10)}px {o['stroke']};paint-order:stroke fill}}"
+          if o.get("stroke") else "")
+    return st + f"""
 .pop{{position:absolute;left:40px;right:40px;top:{o.get('top', 1230)}px;text-align:center}}
 .pop .big{{font:800 112px/1.0 Unbounded;color:{hl};letter-spacing:-4px;
   text-shadow:0 6px 22px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.6)}}
@@ -59,7 +62,7 @@ def css(o):
 def chunk_html(ws, key, o):
     e = html.escape
     k = ws[key]
-    fs = min(o.get("big", 112), int(1000 / (max(len(k), 1) * 0.74)))
+    fs = min(o.get("big", 112), int(1000 / (max(len(k), 1) * o.get("fit", 0.74))))
     top = f'<div class="sm">{e(" ".join(ws[:key]))}</div>' if key else ""
     bot = f'<div class="sm">{e(" ".join(ws[key + 1:]))}</div>' if key + 1 < len(ws) else ""
     return f'<div class="pop">{top}<div class="big" style="font-size:{fs}px">{e(k)}</div>{bot}</div>'
@@ -68,7 +71,7 @@ def chunk_html(ws, key, o):
 def plate_html(p, o):
     """{"small": "...", "big": "...", "tag": "...", "top": 860}"""
     e = html.escape
-    fs = min(120, int(1000 / (max(len(p["big"]), 1) * 0.74)))
+    fs = min(120, int(1000 / (max(len(p["big"]), 1) * o.get("fit", 0.74))))
     sm = f'<div class="sm" style="font-size:46px">{e(p["small"])}</div>' if p.get("small") else ""
     tag = f'<div class="tag">{e(p["tag"])}</div>' if p.get("tag") else ""
     return (f'<div class="pop" style="top:{p.get("top", 860)}px">{sm}'
