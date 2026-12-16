@@ -11,7 +11,7 @@ import hashlib, json, os, subprocess, sys
 
 FPS = 30
 # integrated loudness of each source (ebur128, whole file) -> gain to about -16 LUFS
-GAIN = {"IMG_1001.MOV": 13.4, "IMG_1002.MOV": 12.0, "IMG_1003.MOV": 12.5, "IMG_1005.MOV": 14.6, "IMG_1006.MOV": 13.2, "Haydelin.m4a": 8.7, "huk3.m4a": 10.2, "IMG_0975.MOV": 9.7, "IMG_0978.MOV": 14.6,
+GAIN = {"IMG_1001.MOV": 13.4, "IMG_1002.MOV": 12.0, "IMG_1003.MOV": 12.5, "IMG_1005.MOV": 14.6, "IMG_1006.MOV": 13.2, "Haydelin.m4a": 8.7, "huk3.m4a": 10.2, "IMG_0975.MOV": 9.7, "IMG_0978.MOV": 14.6, "IMG_0978.clean.wav": 14.6,
         "IMG_0959.MOV": 9.3, "IMG_0958.MOV": 15.5, "IMG_0963.MOV": 6.0}
 DENOISE = {"IMG_0978.MOV", "IMG_0958.MOV"}
 
@@ -36,6 +36,12 @@ FIX = {"хайдели": "Хайделин", "щетка": "щётка", "зар
        "дается": "даётся", "возьмемся": "возьмёмся", "щетку": "щётку", "нейросеть": "нейросеть"}
 
 H, F75, F78 = "Haydelin.m4a", "IMG_0975.MOV", "IMG_0978.MOV"
+# finale voice with the background dish clatter removed (clean_dishes.py)
+F78A = "IMG_0978.clean.wav"
+
+
+def FA(a, b):
+    return A(F78A, a, b, F78, a)
 
 
 def A(src, a, b, v=None, vs=None, kind=None):
@@ -64,8 +70,8 @@ MIDDLE = {
            A(N5, 10.20, 14.10, V4, 6.0), A(N5, 15.90, 16.95), A(N5, 18.20, 21.30), A(N5, 21.80, 24.05, D, 21.0),
            A(N5, 25.50, 30.95), A(N5, 31.70, 33.20)],
 }
-FINALE = [A(F78, 8.50, 12.20), A(F78, 13.00, 18.60), A(F78, 21.20, 23.80), A(F78, 35.25, 40.80),
-          A(F78, 41.20, 43.75), A(F78, 44.38, 49.55), A(F78, 50.70, 53.95),
+FINALE = [FA(8.50, 12.20), FA(13.00, 18.60), FA(21.20, 23.80), FA(35.25, 40.80),
+          FA(41.20, 43.75), FA(44.38, 49.55), FA(50.70, 53.95),
           A(N6, 0.50, 3.50), A(N6, 14.80, 19.90)]
 
 
