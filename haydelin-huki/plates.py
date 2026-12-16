@@ -9,7 +9,7 @@ import json, sys
 SUBS = {"style": "pop", "hl": "#6FF0C8", "text": "#FFFFFF", "top": 1420, "big": 104,
         "stroke": "#0B2A24", "stroke_w": 9, "fit": 0.88}
 HOOK = {
-    "h1": {"small": "а что, если ребёнок", "big": "сам", "tag": "захочет чистить зубы?", "top": 250, "at": "ой"},
+    "h1": None,  # v2: he says the line himself right after the look
     "h2": {"small": "казалось бы,", "big": "при чём", "tag": "здесь телефон?", "top": 250, "at": "казалось"},
     "h3": None,  # the spoken hook already says it; a plate on top competed with the subtitles
     "h4": {"small": "ей 10 лет, и её", "big": "никто", "tag": "не заставляет чистить зубы", "top": 250, "at": None},
@@ -31,7 +31,7 @@ def main(hook, out):
     d = f"{out}/{hook}"
     words = json.load(open(f"{d}/words.json"))[DROP_FIRST.get(hook, 0):]
     json.dump(words, open(f"{d}/words.sub.json", "w"), ensure_ascii=False, indent=0)
-    body0 = find(words, "недавно")["s"]
+    body0 = json.load(open(f"{d}/meta.json"))["hook_end"]
     total = words[-1]["e"] + 1.0
     plates = []
     if HOOK[hook]:
@@ -39,7 +39,7 @@ def main(hook, out):
         at = h.pop("at")
         s = find(words, at)["s"] if at else 0.0
         plates.append(dict(h, style="pop", start=round(s, 2), end=round(body0 - 0.05, 2)))
-    t = find(words, "тремя", body0)["e"]
+    t = find(words, "вопроса", body0)["e"]
     for a, b, text in QUESTIONS:
         wa, wb = find(words, a, t), find(words, b, t)
         plates.append({"text": text, "accent": text.split("· ")[1], "color": SUBS["hl"], "top": 200,
@@ -49,7 +49,7 @@ def main(hook, out):
     for a, b in zip(q, q[1:]):
         a["end"] = min(a["end"], b["start"])
     plates.append({"style": "pop", "small": "есть идея или проект?", "big": "пиши", "tag": "в директ",
-                   "top": 230, "start": round(find(words, "таким", t)["s"], 2)})
+                   "top": 230, "start": round(find(words, "есть", t)["s"], 2)})
     plan = {"src": "base.mov", "words": "words.sub.json", "out": f"haydelin-{hook}.mp4",
             "subs": SUBS, "plates": plates, "cards": [], "zooms": [], "enc": {"crf": 18}}
     json.dump(plan, open(f"{d}/edit.json", "w"), ensure_ascii=False, indent=1)
