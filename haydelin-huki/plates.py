@@ -17,7 +17,10 @@ HOOK = {
 QUESTIONS = [("это", "пользователя", "1 · Как привлечь?"),
              ("почему", "снова", "2 · Зачем вернуться завтра?"),
              ("третье", "бизнес", "3 · Как на этом заработать?")]
-DROP_FIRST = {"h1": 1}  # "да?" off camera before the question, unclear in the recording
+DROP_FIRST = {"h1": 1}
+# bridge from the family story to client work (h3's hook already sets up the business question)
+BRIDGE = {"small": "так же мы делаем", "big": "каждый", "tag": "проект для клиентов", "top": 230}
+NO_BRIDGE = {"h3"}  # "да?" off camera before the question, unclear in the recording
 
 
 def find(words, w, after=0.0):
@@ -39,6 +42,10 @@ def main(hook, out):
         at = h.pop("at")
         s = find(words, at)["s"] if at else 0.0
         plates.append(dict(h, style="pop", start=round(s, 2), end=round(body0 - 0.05, 2)))
+    if hook not in NO_BRIDGE:
+        k = find(words, "когда", find(words, "объединяем", body0)["e"])
+        plates.append(dict(BRIDGE, style="pop", start=round(k["s"], 2),
+                           end=round(find(words, "это", k["e"])["s"] - 0.15, 2)))
     t = find(words, "вопроса", body0)["e"]
     for a, b, text in QUESTIONS:
         wa, wb = find(words, a, t), find(words, b, t)
