@@ -55,8 +55,6 @@ def main(hook, out):
     q = plates[-3:]
     for a, b in zip(q, q[1:]):
         a["end"] = min(a["end"], b["start"])
-    plates.append({"style": "pop", "small": "есть идея или проект?", "big": "пиши", "tag": "в директ",
-                   "top": 230, "start": round(find(words, "есть", t)["s"], 2)})
     plan = {"src": "base.mov", "words": "words.sub.json", "out": f"haydelin-{hook}.mp4",
             "subs": SUBS, "plates": plates, "cards": [], "zooms": [], "enc": {"crf": 18}}
     json.dump(plan, open(f"{d}/edit.json", "w"), ensure_ascii=False, indent=1)

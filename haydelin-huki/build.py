@@ -25,7 +25,7 @@ V4 = ("crop=1080:1400:0:20,split[a][b];[a]crop=60:1400:0:0,scale=1080:1920,boxbl
 # screen filmed on the laptop: punch in on the phone, above its burned-in subtitles
 ZOOM = "crop=1296:2304:220:330," + MOV.replace("saturation=1.08", "saturation=0.95")
 PEX = "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,eq=contrast=1.04"
-KIND = {"mov": MOV, "v4": V4, "pex": PEX, "zoom": ZOOM}
+KIND = {"mov": MOV, "v4": V4, "pex": PEX, "zoom": ZOOM, "card": "scale=1080:1920"}
 
 # recogniser slips -> what was said
 FIX = {"хайдели": "Хайделин", "щетка": "щётка", "зарабатываеть": "зарабатывает", "ба": "да-а!",
@@ -72,7 +72,8 @@ MIDDLE = {
 }
 FINALE = [FA(8.50, 12.20), FA(13.00, 18.60), FA(21.20, 23.80), FA(35.25, 40.80),
           FA(41.20, 43.75), FA(44.38, 49.55), FA(50.70, 53.95),
-          A(N6, 0.50, 3.50), A(N6, 14.80, 19.90)]
+          # user 2026-12-17: no "write me in DM" ending; a download-and-review card instead (endcard.py)
+          A("endcard.mov", 0.0, 4.0, kind="card")]
 
 
 HOOKS = {
