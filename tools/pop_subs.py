@@ -40,7 +40,7 @@ def plan(words, total):
         key = max(range(len(c)), key=lambda k: len(clean(c[k]["w"])))
         a = c[0]["s"]
         nxt = cs[i + 1][0]["s"] if i + 1 < len(cs) else total
-        b = min(c[-1]["e"] + 0.35, nxt)
+        b = min(c[-1]["e"] + 0.35, nxt, c[-1].get("cut", total))  # "cut": do not hang over the next shot
         res.append(([clean(w["w"]) for w in c], key, a, max(b, a + 0.3)))
     return res
 
