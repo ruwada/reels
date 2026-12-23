@@ -89,7 +89,9 @@ def one(job):
                     Hs[i] = h @ Hs[i + step]
     known = [i for i, h in enumerate(Hs) if h is not None]
     known_of = {k: [i for i in known if kinds[i] == k] for k in set(kinds)}
-    assert all(known_of.values()), f"{name}: the screen was not found"
+    assert known, f"{name}: the screen was not found"
+    if not all(known_of.values()):  # glare on the dark screen passes for a light one: use the kind that is tracked
+        kinds = [k if known_of[k] else next(o for o in known_of if known_of[o]) for k in kinds]
     for i, f in enumerate(fs):
         m = np.zeros((H, W), np.uint8)
         # the nearest tracked frames on both sides: a lost frame gets the union of the two

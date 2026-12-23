@@ -38,10 +38,11 @@ AT = {("1111", 48.80): "в удалённом", ("1112", 100.20): "с миним
       ("1112", 91.43): "сессию:", ("1112", 91.91): "«продолжим»,", ("1112", 99.44): "контекст", ("1112", 13.75): "как"}
 
 
-def main(reel, src, out):
-    work = f"{out}/{reel}"; os.makedirs(work, exist_ok=True)
+def assemble(names, src, out, work, cuts=("hook1c", "loss_b", "rem_e", "tok_b", "new_d")):
+    """Joins the segments into work/base.mov and words.json. -> words, seconds, {(source, word start): time}, {segment: start}"""
+    os.makedirs(work, exist_ok=True)
     words, t, lst, at, seg0, used = [], 0.0, [], {}, {}, set()
-    for n in CUT[reel]:
+    for n in names:
         s, a, b = SEG[n]
         seg0[n] = t
         lst.append(f"file '{os.path.abspath(out)}/cache/{n}.mov'")
@@ -59,12 +60,17 @@ def main(reel, src, out):
                 if txt:
                     words.append({"w": txt, "s": x, "e": round(max(min(w["e"], b) - a + t, x + 0.1), 3)})
         t += b - a
-        if n in ("hook1c", "loss_b", "rem_e", "tok_b", "new_d"):
+        if n in cuts:
             words[-1]["cut"] = round(t, 3)
     open(f"{work}/list.txt", "w").write("\n".join(lst) + "\n")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", f"{work}/list.txt", "-vf", GRADE, "-c:v", "libx264", "-crf", "11", "-preset", "veryfast", "-c:a", "copy", f"{work}/base.mov"], check=True)
     json.dump(words, open(f"{work}/words.json", "w"), ensure_ascii=False, indent=0)
+    return words, t, at, seg0
 
+
+def main(reel, src, out):
+    work = f"{out}/{reel}"
+    words, t, at, seg0 = assemble(CUT[reel], src, out, work)
     hl, pain, local, remote, harn, hook = LOOK[reel]
     clip = lambda c, a, d: {"kind": "clip", "file": os.path.abspath(f"{src}/broll/{c[0]}.mp4"), "from": c[1], "start": round(a, 2), "end": round(a + d, 2)}
     card = lambda n, a, b: {"kind": "clip", "file": f"{os.path.abspath(out)}/cards/{reel}-{n}.mp4", "grade": False, "start": round(a, 2), "end": round(b, 2)}

@@ -9,3 +9,9 @@ h3 короткий, h4 начинается с «продолжим» и Harnes
     python3 cards.py OUT h1
     python3 ../tools/render.py OUT/h1/edit.json
     python3 covers.py FRAMES OUT
+
+Версия 2 (одна мысль на ролик, 18–24 с, живая карточка над руками, без стоковых вставок):
+
+    python3 v2.py a SRC OUT     # a: колонки «пропадёт / останется», b: «одна копия = 0 копий», v: «продолжим» и Harness
+    python3 ../tools/render.py OUT/v2-a/edit.json
+    python3 covers_v2.py FRAMES OUT   # FRAMES/a.png, b.png, v.png из OUT/v2-*/hands.mov
