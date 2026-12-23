@@ -1,4 +1,5 @@
 HAND = "crop=1080:900:0:320,eq=saturation=0.82:gamma=0.90,colorbalance=rm=-0.03:bm=0.06:bh=0.02"
+LOW = HAND.replace("0:320", "0:415")  # below the browser bar
 FULL = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920"
 
 
@@ -87,11 +88,11 @@ V = {
     "1": dict(name="prodolzhim-1-opyat-s-nulya", cut=[4.75, "new_a", "new_b", "new_c", "new_d", "ctx", "ctx2", 1.0, "tok_a", "tok_b", 3.0], build=b1, js=J1, subTop=1215,
               col=dict(bg="#F4EFE4", ink="#17181C", card="#FFFFFF", hl="#E8481F", hp="#FFA366", on="#FFFFFF", dim="#8A8373", line="#ECE5D6", shd="#5a452030", st="#17181C", sh="#E8481F", red="#D93A2B"),
               clips={"man": ("8134383@4", FULL), "hand": ("rem_b", HAND), "smile": ("7597572@37.3", FULL)}),
-    "2": dict(name="prodolzhim-2-akkaunt-zakryli", cut=["hook2a", "hook2b", "loss_b", "keep", "rem_a", "rem_b", "new_a", "new_b", "new_c", "new_d", "new_e", 1.9], build=b2, js=J2, subTop=1215,
+    "2": dict(name="prodolzhim-2-akkaunt-zakryli-v2", cut=["hook2a", "hook2b", "loss_b", "keep", "rem_a", "rem_b", "new_a", "new_b", "new_c", "new_d", "new_e", 1.9], build=b2, js=J2, subTop=1215,
               col=dict(bg="#101114", ink="#F5F3EC", card="#1D1F24", hl="#FFD21F", hp="#FFD21F", on="#15150F", dim="#A3A196", line="#34373E", shd="#0008", st="#F5F3EC", sh="#FFD21F", red="#FF5546"),
-              clips={"close": ("10224111@8", FULL), "tired": ("6913257@9.3", FULL), "hand1": ("keep", HAND), "hand2": ("local_a@2.7", HAND), "hand3": ("rem_b@0.4", HAND)}),
-    "3": dict(name="prodolzhim-3-tri-shaga", cut=["hook1a", "hook1c", "tips", "loc", "rem_a", "rem_b", "new_a", "new_b", "new_c", "new_d", "tok_a", "tok_b", 2.3], build=b3, js=J3, subTop=962,
+              clips={"close": ("10224111@8", FULL), "tired": ("6913257@9.3", FULL), "hand1": ("keep", HAND), "hand2": ("local_a@1.9", HAND), "hand3": ("rem_b@0.4", HAND)}),
+    "3": dict(name="prodolzhim-3-tri-shaga-v2", cut=["hook1a", "hook1c", "tips", "loc", "rem_a", "rem_b", "new_a", "new_b", "new_c", "new_d", "tok_a", "tok_b", 2.3], build=b3, js=J3, subTop=962,
               col=dict(bg="#1B2FD6", ink="#FFFFFF", card="#3247EE", hl="#FFFFFF", hp="#C9F7FF", on="#1B2FD6", dim="#5C6596", line="#5468FF", shd="#0004", st="#FFFFFF", sh="#C9F7FF", red="#FF5546"),
-              clips={"hand1": ("hook2a@1.0", HAND), "night": ("6614775@2", FULL + ",crop=1080:940:0:560"), "hand2": ("local_a", HAND), "hand3": ("hook2b", HAND), "roof": ("7986490@2", FULL + ",crop=1080:940:0:420"), "hand4": ("rem_b", HAND),
+              clips={"hand1": ("hook2a@1.0", LOW), "night": ("6614775@2", FULL + ",crop=1080:940:0:560"), "hand2": ("local_a", HAND), "hand3": ("hook2b", LOW), "roof": ("7986490@2", FULL + ",crop=1080:940:0:420"), "hand4": ("rem_b", HAND),
                      "open": ("7236875@1.5", FULL + ",crop=1080:940:0:250"), "calm": ("6324533@4.5", FULL + ",crop=1080:940:0:200")}),
 }
