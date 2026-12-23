@@ -15,3 +15,8 @@ h3 короткий, h4 начинается с «продолжим» и Harnes
     python3 v2.py a SRC OUT     # a: колонки «пропадёт / останется», b: «одна копия = 0 копий», v: «продолжим» и Harness
     python3 ../tools/render.py OUT/v2-a/edit.json
     python3 covers_v2.py FRAMES OUT   # FRAMES/a.png, b.png, v.png из OUT/v2-*/hands.mov
+
+Версия 3 (`v3/`: анимация из кода + свои кадры без клавиатуры + Pexels, три варианта под «продолжим»):
+
+    python3 v3/v3.py 1|2|3 SRC OUT          # SRC/broll3/<id>.mp4; четвёртый аргумент "0,1.5" даёт только стоп-кадры
+    python3 v3/covers_v3.py OUT DEST

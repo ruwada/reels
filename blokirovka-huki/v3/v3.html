@@ -1,0 +1,41 @@
+<!doctype html><meta charset=utf-8><style>
+*{margin:0;box-sizing:border-box}html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg);font-family:Manrope;color:var(--ink)}
+.sc{position:absolute;inset:0;background:var(--bg);overflow:hidden;display:none}.x{position:absolute}.u{font-family:Unbounded;font-weight:800;letter-spacing:-3px;line-height:1.08}
+img.v{position:absolute;left:0;top:0;width:1080px;object-fit:cover}
+.shade{position:absolute;inset:0;background:linear-gradient(#0009,#0002 32%,#0001 50%,#000a 78%)}
+.q{left:60px;right:60px;top:240px;font-size:78px;text-align:center;color:#fff;text-shadow:0 6px 30px #000a}.q i{font-style:normal;color:var(--hp)}
+#subs{position:absolute;left:40px;right:40px;text-align:center;z-index:99}
+#subs .s{font:700 50px/1.2 Unbounded;letter-spacing:-1px;color:var(--st)}#subs .b{font:800 104px/1.12 Unbounded;letter-spacing:-4px;color:var(--sh)}
+#subs .e{font:700 36px/1.3 Manrope;color:var(--st);opacity:.85;margin-top:12px}
+#subs.pic .s,#subs.pic .e{color:#fff;text-shadow:0 3px 16px #000c}#subs.pic .b{color:var(--hp);text-shadow:0 5px 22px #000a}
+.win{left:60px;width:960px;border-radius:44px;background:var(--card);box-shadow:0 26px 70px var(--shd);overflow:hidden}
+.bar{height:92px;font:800 36px/92px Manrope;padding-left:44px;color:var(--dim);border-bottom:3px solid var(--line)}
+.me{position:absolute;right:36px;background:var(--hl);color:var(--on);border-radius:34px 34px 8px 34px;padding:26px 34px;font:800 46px/1.25 Manrope;max-width:800px}
+.li{position:absolute;left:44px;right:36px;font:800 45px/1.2 Manrope}.li small{display:block;font:700 33px/1.35 Manrope;color:var(--dim)}
+.cta{left:60px;right:60px;border-radius:40px;background:var(--hl);color:var(--on);text-align:center;padding:44px 24px;font-size:54px}
+.vid{position:absolute;left:0;top:0;width:1080px;height:940px;overflow:hidden;border-radius:0 0 56px 56px;background:#222}
+</style><body><div id=root></div><div id=subs></div><script>
+const $=(s,r=document)=>r.querySelector(s),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const c=(t,a,d=.3)=>1-Math.pow(1-cl((t-a)/d),3),bk=(t,a,d=.35)=>{const x=cl((t-a)/d)-1;return x<=-1?0:1+2.4*x*x*x+1.4*x*x},mix=(a,b,k)=>a+(b-a)*k;
+const type=(s,t,a,d)=>s.slice(0,Math.round(s.length*cl((t-a)/d)));
+const scenes=[];let D;
+function scene(a,b,enter,html,up,pic){const e=document.createElement('div');e.className='sc';e.innerHTML=html;$('#root').append(e);scenes.push({a,b,enter,e,up,pic})}
+const IN={cut:(e,k)=>{},slide:(e,k)=>e.style.transform=`translateX(${1080*(1-k)}px)`,up:(e,k)=>e.style.transform=`translateY(${1920*(1-k)}px)`,
+ zoom:(e,k)=>{e.style.transform=`scale(${1.35-.35*k})`;e.style.opacity=k},wipe:(e,k)=>e.style.clipPath=`inset(0 0 ${100*(1-k)}% 0)`,iris:(e,k)=>e.style.clipPath=`circle(${k*115}% at 50% 40%)`,fade:(e,k)=>e.style.opacity=k};
+const clips={};
+function pic(name,from,h=1920,speed=1,z=1.06){return `<img class=v data-n="${name}" data-f="${from}" data-s="${speed}" data-z="${z}" style="height:${h}px">`}
+async function seek(t){const w=[];
+ scenes.forEach((s,i)=>{const nx=scenes[i+1],on=t>=s.a&&t<(nx?nx.a+.3:1e9);s.e.style.display=on?'block':'none';if(!on)return;
+  const k=s.enter=='cut'?1:c(t,s.a,.3);s.e.style.transform=s.e.style.opacity=s.e.style.clipPath='';if(k<1)IN[s.enter](s.e,k);s.up&&s.up(t-s.a,s.e,t);
+  s.e.querySelectorAll('img.v').forEach(m=>{const st=+(m.dataset.at||0),n=Math.max(1,Math.min(D.clips[m.dataset.n],1+Math.round(((t-s.a-st)*m.dataset.s+ +m.dataset.f)*30)));
+   m.style.transform=`scale(${mix(1,+m.dataset.z,cl((t-s.a)/(s.b-s.a)))})`;const u=`clips/${m.dataset.n}/${String(n).padStart(4,'0')}.jpg`;if(m.getAttribute('src')!=u){m.src=u;w.push(m.decode())}})});
+ const cur=scenes.filter(s=>t>=s.a).pop(),S=$('#subs'),h=D.subs.find(x=>t>=x.a&&t<x.b);S.className=cur.pic?'pic':'';S.style.top=(cur.subTop||D.subTop)+'px';
+ if(h){const f=Math.min(104,1000/(h.w[h.k].length*.93));const en=D.en.find(x=>t>=x[0]&&t<x[1]);
+  S.innerHTML=`<div class=s>${h.w.slice(0,h.k).join(' ')||'&nbsp;'}</div><div class=b style="font-size:${f}px">${h.w[h.k]}</div><div class=s>${h.w.slice(h.k+1).join(' ')}</div>${en?`<div class=e>${en[2]}</div>`:''}`;
+  S.style.transform=`scale(${1.14-.14*c(t,h.a,.15)})`}else S.innerHTML='';
+ await Promise.all(w)}
+const ANS=[['Мы делаем','заявки из Telegram'],['Остановились на','защите от повторов'],['Не проверено','одно сообщение дважды'],['Следующий шаг','отправить его два раза'],['Начинаю?','']];
+const ansHTML=(y,dy)=>ANS.map((r,i)=>`<div class="li an" style="top:${y+i*dy}px"><small>${r[1]?r[0]:'&nbsp;'}</small>${r[1]||r[0]}</div>`).join('');
+const WAIT=`<div class='li wt' style='top:300px;color:var(--dim)'>читает сейчас.md…</div>`;const ansUp=(e,t,a,st)=>{$('.wt',e).style.opacity=t>.75&&t<a?1:0;e.querySelectorAll('.an').forEach((x,i)=>{const k=c(t,a+i*st,.25);x.style.opacity=k;x.style.transform=`translateY(${34*(1-k)}px)`})};
+/*VARIANT*/
+</script>
