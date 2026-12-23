@@ -28,7 +28,7 @@ async function seek(t){const w=[];
  scenes.forEach((s,i)=>{const nx=scenes[i+1],on=t>=s.a&&t<(nx?nx.a+.3:1e9);s.e.style.display=on?'block':'none';if(!on)return;
   const k=s.enter=='cut'?1:c(t,s.a,.3);s.e.style.transform=s.e.style.opacity=s.e.style.clipPath='';if(k<1)IN[s.enter](s.e,k);s.up&&s.up(t-s.a,s.e,t);
   s.e.querySelectorAll('img.v').forEach(m=>{const st=+(m.dataset.at||0),n=Math.max(1,Math.min(D.clips[m.dataset.n],1+Math.round(((t-s.a-st)*m.dataset.s+ +m.dataset.f)*30)));
-   m.style.transform=`scale(${mix(1,+m.dataset.z,cl((t-s.a)/(s.b-s.a)))})`;const u=`clips/${m.dataset.n}/${String(n).padStart(4,'0')}.jpg`;if(m.getAttribute('src')!=u){m.src=u;w.push(m.decode())}})});
+   m.style.transform=`scale(${mix(1,+m.dataset.z,cl((t-s.a)/(s.b-s.a)))})`;const u=`clips/${m.dataset.n}/${m.dataset.hand?'h':''}${String(n).padStart(4,'0')}.${m.dataset.hand?'webp':'jpg'}`;if(m.getAttribute('src')!=u){m.src=u;w.push(m.decode())}})});
  const cur=scenes.filter(s=>t>=s.a).pop(),S=$('#subs'),h=D.subs.find(x=>t>=x.a&&t<x.b);S.className=cur.pic?'pic':'';S.style.top=(cur.subTop||D.subTop)+'px';
  if(h){const f=Math.min(104,1000/(h.w[h.k].length*.93));const en=D.en.find(x=>t>=x[0]&&t<x[1]);
   S.innerHTML=`<div class=s>${h.w.slice(0,h.k).join(' ')||'&nbsp;'}</div><div class=b style="font-size:${f}px">${h.w[h.k]}</div><div class=s>${h.w.slice(h.k+1).join(' ')}</div>${en?`<div class=e>${en[2]}</div>`:''}`;
