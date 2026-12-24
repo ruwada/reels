@@ -4,8 +4,8 @@ import os, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 sys.path.insert(0, os.environ.get("REELS", "/home/user/reels") + "/blokirovka-huki")
 SEG = dict(f1=("1163", 5.60, 8.25), f2=("1165", .24, 4.52), f3=("1166", 8.10, 12.74), a1=("1170", 1.70, 3.78), a2=("1170", 4.18, 6.22), b=("1170", 6.42, 9.78), c=("1170", 9.78, 11.92),
-           d=("1170", 15.44, 16.74), e=("1170", 17.14, 21.50), f=("1170", 21.75, 23.88), g=("1170", 30.58, 31.56), h=("1170", 31.88, 34.54), ref=("1170", 13.0, 13.2))
-BLUR = ["a1", "a2", "c", "g", "h"]
+           d=("1170", 15.44, 16.74), e=("1170", 17.14, 21.50), f=("1170", 21.75, 23.88), g=("1170", 30.58, 31.56), h=("1170", 31.88, 34.54), ref=("1170", 13.0, 13.2), k=("1170", 17.14, 21.50))
+BLUR = ["a1", "a2", "c", "g", "h", "k"]
 TONE = ("zscale=tin=arib-std-b67:min=bt2020nc:pin=bt2020:rin=tv:t=linear:npl=260,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,eq=contrast=1.06:saturation=1.05")
 
 

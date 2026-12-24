@@ -60,38 +60,44 @@ def voice(hook, cache, tts):
     return np.concatenate(out), words, at, t + 1.1
 
 
-FIRST = {"f3": 0, "a1": 12, "a2": 16, "b": 20, "c": 28, "d": 33, "e": 35, "f": 48, "g": 58, "h": 60, "p1": 68, "p2": 79, "p3": 93}   # index of the first word of every part in full3
-PAUSE = {"мешаешь.": .14, "объясняй.": .15, "помощников.": .1, "чате.": .1, "остановились.": .08, "проектом».": .16, "места.": .22, "профиля.": .12}
+PARTS = {"3": dict(f3="Перестань", a1="Обычно", a2="он", b="Открываешь", c="Поэтому", d="Первый", e="Я", f="И", g="Второй", h="В", p1="Он", p2="Обоих", p3="Перешли"),   # the first word of every part
+         "4": dict(f4="Даю", a1="Обычно", a2="он", b="Открываешь", c="Поэтому", d="Первый", e="Я", f="И", g="Второй", h="В", p1="Он", p2="Файлы", p3="Перешли")}
+PAUSE = {"мешаешь.": .14, "объясняй.": .15, "помощников.": .1, "чате.": .1, "остановились.": .08, "проектом».": .16, "места.": .22, "профиля.": .12, "конце.": .16, "агента.": .1}
 
 
-def voice_full(tts):
+def voice_full(tts, v):
     from v4 import load
-    y, w = load(tts, "full3", PAUSE); names = list(FIRST); at, words, t0 = {}, [], {}
-    assert [w[i]["w"].strip(".,") for i in FIRST.values()] == "Перестань Обычно он Открываешь Поэтому Первый Я И Второй В Он Обоих Перешли".split()
+    y, w = load(tts, "full" + v, PAUSE); names = list(PARTS[v]); FIRST, k = {}, 0; at, words, t0 = {}, [], {}
+    for n, f in PARTS[v].items(): k = next(i for i in range(k, len(w)) if w[i]["w"].strip(".,?") == f); FIRST[n] = k
     for n, m in zip(names, names[1:] + [None]):
         a, b = FIRST[n], FIRST[m] if m else len(w); at[n] = w[a]["s"]
         seg = [{"w": x["w"].strip("«").replace("».", "."), "s": x["s"], "e": x["e"]} for x in w[a:b]]; seg[-1]["cut"] = w[b]["s"] if m else w[-1]["e"] + .3; words += seg
     return y[:int((w[-1]["e"] + .1) * SR)], words, at, w[-1]["e"] + 1.3
 
 
-def remap(words, at, total, L):
+def remap(words, at, total, L, v):
     """Which source frame to show in every frame of a scene."""
-    src = [x.rsplit(":", 2)[1:] for x in T["f3"].split()]; a0 = SEG["f3"][1]; names = list(at); out = {}
+    names = list(at); out = {}
+    if v == "4": out["k"] = np.arange(150) * .95; out["k2"] = np.arange(60) * .65 + 107
+    else: out["face"] = lips(words, at)
+    for n in ("a1", "a2", "c", "g", "h"):
+        d = (at[names[names.index(n) + 1]] - at[n] + .32) * 30; k = min(1.25, max(.6, L[n] / d)); out[n] = np.arange(int(d) + 4) * (k if L[n] < d else min(k, 1))
+    return {n: [int(min(round(v), L[n] - 1)) for v in x] for n, x in out.items()}
+
+
+def lips(words, at):
+    src = [x.rsplit(":", 2)[1:] for x in T["f3"].split()]; a0 = SEG["f3"][1]
     X, Y = [-.2], [max(0, float(src[0][0]) - a0 - .2)]
     for w, (s, e) in zip(words, src): X += [w["s"], w["e"]]; Y += [float(s) - a0, float(e) - a0]
     X, Y = np.array(X), np.maximum.accumulate(np.array(Y)); X = np.maximum.accumulate(X + np.arange(len(X)) * 1e-4)
-    t = np.arange(0, at["a1"] + .5, 1 / 30); out["face"] = np.interp(t, np.append(X, X[-1] + 1), np.append(Y, Y[-1] + 1)) * 30
-    for n in ("a1", "a2", "c", "g", "h"):
-        d = (at[names[names.index(n) + 1]] - at[n] + .32) * 30; k = min(1.25, max(.6, L[n] / d)); out[n] = np.arange(int(d) + 4) * min(k, 1 if L[n] < d else 1.25)
-        if L[n] < d: out[n] = np.arange(int(d) + 4) * k
-    return {n: [int(min(round(v), L[n] - 1)) for v in x] for n, x in out.items()}
+    return np.interp(np.arange(0, at["a1"] + .5, 1 / 30), np.append(X, X[-1] + 1), np.append(Y, Y[-1] + 1)) * 30
 
 
 def laptop(n, cache):
     """Base frames with an empty screen, the hand as a separate layer, CSS matrices. The original screen never gets into the page."""
     import cv2
     from blur import frames
-    d = f"{cache}/lap_{n}"
+    d = f"{cache}/hand2_{n}"
     if os.path.exists(d + "/m.json"): return
     os.makedirs(d, exist_ok=True); z = np.load(f"{cache}/{n}.npz"); H = z["H"]; L = len(H)
     yb = np.array([cv2.perspectiveTransform(np.float32([[(540, 1050)]]), h)[0, 0, 1] for h in H]); p = np.pad(yb, 7, mode="edge"); yb = np.convolve(p, np.hanning(17)[1:-1] / np.hanning(17).sum(), "valid")
@@ -104,7 +110,7 @@ def laptop(n, cache):
         s = np.zeros((CROP, 1080), np.uint8); cv2.fillPoly(s, [np.int32(np.round(np.clip(quad, -9000, 9000)[0]))], 255, cv2.LINE_AA)
         B, G, R = cv2.split(cv2.GaussianBlur(c, (0, 0), 2).astype(np.int16)); h = ((R > 125) & (R - B > 38) & (R - G > 18)).astype(np.uint8)
         nb, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(h, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19))))   # only the hand: no icons, no coloured bars
-        h = np.isin(lab, [k for k in range(1, nb) if st[k, 4] > 9000]).astype(np.uint8) * 255; h = cv2.GaussianBlur(cv2.erode(h, np.ones((5, 5), np.uint8)), (0, 0), 1.6)
+        h = np.isin(lab, [k for k in range(1, nb) if st[k, 4] > 9000]).astype(np.uint8) * 255; h = cv2.medianBlur(h, 25); h = cv2.GaussianBlur(cv2.erode(h, np.ones((5, 5), np.uint8)), (0, 0), 1.6)
         n = cv2.erode(h, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19))).astype(np.float32) / 255; w = cv2.GaussianBlur(n, (0, 0), 7)[..., None]   # the rim of the fingers gets
         skin = cv2.GaussianBlur(c * n[..., None], (0, 0), 7) / np.maximum(w, 1e-3); q = np.where(w > .02, cv2.GaussianBlur(n, (0, 0), 2)[..., None], 1); hand = (c * q + skin * (1 - q)).clip(0, 255).astype(np.uint8)   # clean skin colour, no letters
         b = c.copy(); b[s > 0] = (30, 22, 18); a = np.minimum(h, cv2.dilate(s, np.ones((7, 7), np.uint8)))
@@ -114,28 +120,28 @@ def laptop(n, cache):
 
 def main(v, cache, tts, broll, out, stills=None):
     from playwright.sync_api import sync_playwright
-    P = V[v]; hook = "f" + v; full = os.environ.get("FULL"); y, words, at, total = voice_full(tts) if full else voice(hook, cache, tts); W = f"{out}/v5-{v}" + ("-full" if full else ""); os.makedirs(W + "/clips", exist_ok=True)
+    P = V[v]; hook = "f" + v; full = os.environ.get("FULL"); y, words, at, total = voice_full(tts, v) if full else voice(hook, cache, tts); W = f"{out}/v5-{v}" + ("-full" if full else ""); os.makedirs(W + "/clips", exist_ok=True)
     B, H, W2, n = {}, {}, [], {}
     for x in words:
         k = x["w"].strip(".,:?!").lower(); s = next(z for z in reversed(at) if at[z] <= x["s"] + .02); n[s, k] = n.get((s, k), 0) + 1; B[f"{s}:{k}" + (str(n[s, k]) if n[s, k] > 1 else "")] = x["s"]
         if x["w"] == "двадцать": x["w"] = "21"
-        elif x["w"] == "один" and W2 and W2[-1]["w"] == "21": W2[-1]["e"] = x["e"]; continue
+        elif x["w"].strip(".") == "один" and W2 and W2[-1]["w"] == "21": W2[-1].update(e=x["e"], w="21" + x["w"][4:]); continue
         W2.append(x)
     for x in W2: x["w"] += "." if "cut" in x and x["w"][-1] not in ".?!" else ""          # subtitles never run over a cut
-    en = [[B[a], s] for a, s in P["en"] + SUB if a in B]; en = [[0 if i == 0 else a - .05, en[i + 1][0] - .05 if i + 1 < len(en) else total, s] for i, (a, s) in enumerate(en)]
+    en = [[B[a], s] for a, s in P["en"] + [x for x in SUB if x[0] not in P.get("skip", ())] if a in B]; en.sort(key=lambda x: x[0]); en = [[0 if i == 0 else a - .05, en[i + 1][0] - .05 if i + 1 < len(en) else total, s] for i, (a, s) in enumerate(en)]
     D = {"subs": [{"w": w, "k": k, "a": a, "b": e} for w, k, a, e in plan(W2, total)], "en": en, "subTop": 1200, "clips": {}, "total": total, "M": {}}
-    for k in ("a1", "a2", "c", "g", "h"):
-        laptop(k, cache); D["M"][k] = json.load(open(f"{cache}/lap_{k}/m.json")); D["clips"][k] = len(D["M"][k]); l = f"{W}/clips/{k}"; os.path.islink(l) or os.symlink(f"{cache}/lap_{k}", l)
-    fit = "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920"; C = {"face": (f"{cache}/{hook}.mov", "crop=950:1688:65:24,scale=1080:1920:flags=lanczos")}
+    for k in ("a1", "a2", "c", "g", "h") + (("k", "k2") if v == "4" else ()):
+        q = k[0] if k == "k2" else k; laptop(q, cache); D["M"][k] = json.load(open(f"{cache}/hand2_{q}/m.json")); D["clips"][k] = len(D["M"][k]); l = f"{W}/clips/{k}"; os.path.islink(l) or os.symlink(f"{cache}/hand2_{q}", l)
+    fit = "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920"; C = {} if v == "4" else {"face": (f"{cache}/{hook}.mov", "crop=950:1688:65:24,scale=1080:1920:flags=lanczos")}
     C.update({k: (f"{broll}/{f.split('@')[0]}.mp4@{f.split('@')[1]}", fit + x) for k, (f, x) in P["clips"].items()})
     for k, (f, vf) in C.items():
         q = f"{W}/clips/{k}"; f, _, ss = f.partition("@")
         if not os.path.isdir(q): os.makedirs(q); subprocess.run(["ffmpeg", "-v", "error", "-ss", ss or "0", "-t", "5.2", "-i", f, "-vf", "fps=30," + vf, "-q:v", "2", f"{q}/%04d.jpg"], check=True)
         D["clips"][k] = len(os.listdir(q))
-    if full: D["map"] = remap(words, at, total, D["clips"])
+    if full: D["map"] = remap(words, at, total, D["clips"], v)
     for i in (1, 3, 4): os.path.exists(f"{W}/g{i}.jpg") or subprocess.run(["pdftoppm", "-r", "100", "-f", str(i), "-l", str(i), "-singlefile", "-jpeg", os.environ.get("GUIDE", "/mnt/project-files/guides/gajd-21/gajd-21-dva-pomoshchnika.pdf"), f"{W}/g{i}"], check=True)
     css = ":root{" + ";".join(f"--{k}:{x}" for k, x in P["col"].items()) + "}"
-    page = open(V3 + "/v3.html").read().replace("/*VARIANT*/", f"D={json.dumps(D, ensure_ascii=False)};const B={json.dumps(B, ensure_ascii=False)},A={json.dumps(at)},N={v},SFX=[];\n" + JS + P["js"]).replace("<style>", "<style>" + css, 1).replace("</style>", CSS + "</style>", 1)
+    page = open(V3 + "/v3.html").read().replace("/*VARIANT*/", f"D={json.dumps(D, ensure_ascii=False)};const B={json.dumps(B, ensure_ascii=False)},A={json.dumps(at)},N={P.get("n", v)},SFX=[];\n" + JS + P["js"]).replace("<style>", "<style>" + css, 1).replace("</style>", CSS + "</style>", 1)
     open(f"{W}/index.html", "w").write(page); print(v, f"{total:.2f}", {k: round(x, 2) for k, x in at.items()})
     json.dump(W2, open(f"{W}/words.json", "w"), ensure_ascii=False)
     with sync_playwright() as pw:
