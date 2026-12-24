@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """«Два помощника», version with the user's own shots: 3 face hooks + his laptop takes (screen replaced by a drawn chat) + Pexels + animation.
 His voice everywhere; the pay-off and the way to get the guide are from the cloned voice (not recorded by him).
-python3 v5.py 1|2|3 CACHE_DIR(prep.py) TTS_DIR BROLL_DIR OUT [stills t1,t2..|step]"""
+python3 v5.py 1|2|3 CACHE_DIR(prep.py) TTS_DIR BROLL_DIR OUT [stills t1,t2..|step]
+FULL=1: the whole text in the cloned voice (full3.mp3 from tts_full.py); the pictures are re-timed: his lips follow the words, his hand follows the phrases."""
 import json, os, subprocess, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); V3 = HERE + "/../blokirovka-huki/v3"
@@ -59,6 +60,33 @@ def voice(hook, cache, tts):
     return np.concatenate(out), words, at, t + 1.1
 
 
+FIRST = {"f3": 0, "a1": 12, "a2": 16, "b": 20, "c": 28, "d": 33, "e": 35, "f": 48, "g": 58, "h": 60, "p1": 68, "p2": 79, "p3": 93}   # index of the first word of every part in full3
+PAUSE = {"мешаешь.": .14, "объясняй.": .15, "помощников.": .1, "чате.": .1, "остановились.": .08, "проектом».": .16, "места.": .22, "профиля.": .12}
+
+
+def voice_full(tts):
+    from v4 import load
+    y, w = load(tts, "full3", PAUSE); names = list(FIRST); at, words, t0 = {}, [], {}
+    assert [w[i]["w"].strip(".,") for i in FIRST.values()] == "Перестань Обычно он Открываешь Поэтому Первый Я И Второй В Он Обоих Перешли".split()
+    for n, m in zip(names, names[1:] + [None]):
+        a, b = FIRST[n], FIRST[m] if m else len(w); at[n] = w[a]["s"]
+        seg = [{"w": x["w"].strip("«").replace("».", "."), "s": x["s"], "e": x["e"]} for x in w[a:b]]; seg[-1]["cut"] = w[b]["s"] if m else w[-1]["e"] + .3; words += seg
+    return y[:int((w[-1]["e"] + .1) * SR)], words, at, w[-1]["e"] + 1.3
+
+
+def remap(words, at, total, L):
+    """Which source frame to show in every frame of a scene."""
+    src = [x.rsplit(":", 2)[1:] for x in T["f3"].split()]; a0 = SEG["f3"][1]; names = list(at); out = {}
+    X, Y = [-.2], [max(0, float(src[0][0]) - a0 - .2)]
+    for w, (s, e) in zip(words, src): X += [w["s"], w["e"]]; Y += [float(s) - a0, float(e) - a0]
+    X, Y = np.array(X), np.maximum.accumulate(np.array(Y)); X = np.maximum.accumulate(X + np.arange(len(X)) * 1e-4)
+    t = np.arange(0, at["a1"] + .5, 1 / 30); out["face"] = np.interp(t, np.append(X, X[-1] + 1), np.append(Y, Y[-1] + 1)) * 30
+    for n in ("a1", "a2", "c", "g", "h"):
+        d = (at[names[names.index(n) + 1]] - at[n] + .32) * 30; k = min(1.25, max(.6, L[n] / d)); out[n] = np.arange(int(d) + 4) * min(k, 1 if L[n] < d else 1.25)
+        if L[n] < d: out[n] = np.arange(int(d) + 4) * k
+    return {n: [int(min(round(v), L[n] - 1)) for v in x] for n, x in out.items()}
+
+
 def laptop(n, cache):
     """Base frames with an empty screen, the hand as a separate layer, CSS matrices. The original screen never gets into the page."""
     import cv2
@@ -86,7 +114,7 @@ def laptop(n, cache):
 
 def main(v, cache, tts, broll, out, stills=None):
     from playwright.sync_api import sync_playwright
-    P = V[v]; hook = "f" + v; y, words, at, total = voice(hook, cache, tts); W = f"{out}/v5-{v}"; os.makedirs(W + "/clips", exist_ok=True)
+    P = V[v]; hook = "f" + v; full = os.environ.get("FULL"); y, words, at, total = voice_full(tts) if full else voice(hook, cache, tts); W = f"{out}/v5-{v}" + ("-full" if full else ""); os.makedirs(W + "/clips", exist_ok=True)
     B, H, W2, n = {}, {}, [], {}
     for x in words:
         k = x["w"].strip(".,:?!").lower(); s = next(z for z in reversed(at) if at[z] <= x["s"] + .02); n[s, k] = n.get((s, k), 0) + 1; B[f"{s}:{k}" + (str(n[s, k]) if n[s, k] > 1 else "")] = x["s"]
@@ -94,16 +122,17 @@ def main(v, cache, tts, broll, out, stills=None):
         elif x["w"] == "один" and W2 and W2[-1]["w"] == "21": W2[-1]["e"] = x["e"]; continue
         W2.append(x)
     for x in W2: x["w"] += "." if "cut" in x and x["w"][-1] not in ".?!" else ""          # subtitles never run over a cut
-    en = [[B[a], s] for a, s in P["en"] + SUB]; en = [[0 if i == 0 else a - .05, en[i + 1][0] - .05 if i + 1 < len(en) else total, s] for i, (a, s) in enumerate(en)]
+    en = [[B[a], s] for a, s in P["en"] + SUB if a in B]; en = [[0 if i == 0 else a - .05, en[i + 1][0] - .05 if i + 1 < len(en) else total, s] for i, (a, s) in enumerate(en)]
     D = {"subs": [{"w": w, "k": k, "a": a, "b": e} for w, k, a, e in plan(W2, total)], "en": en, "subTop": 1200, "clips": {}, "total": total, "M": {}}
     for k in ("a1", "a2", "c", "g", "h"):
         laptop(k, cache); D["M"][k] = json.load(open(f"{cache}/lap_{k}/m.json")); D["clips"][k] = len(D["M"][k]); l = f"{W}/clips/{k}"; os.path.islink(l) or os.symlink(f"{cache}/lap_{k}", l)
-    full = "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920"; C = {"face": (f"{cache}/{hook}.mov", "crop=950:1688:65:24,scale=1080:1920:flags=lanczos")}
-    C.update({k: (f"{broll}/{f.split('@')[0]}.mp4@{f.split('@')[1]}", full + x) for k, (f, x) in P["clips"].items()})
+    fit = "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920"; C = {"face": (f"{cache}/{hook}.mov", "crop=950:1688:65:24,scale=1080:1920:flags=lanczos")}
+    C.update({k: (f"{broll}/{f.split('@')[0]}.mp4@{f.split('@')[1]}", fit + x) for k, (f, x) in P["clips"].items()})
     for k, (f, vf) in C.items():
         q = f"{W}/clips/{k}"; f, _, ss = f.partition("@")
         if not os.path.isdir(q): os.makedirs(q); subprocess.run(["ffmpeg", "-v", "error", "-ss", ss or "0", "-t", "5.2", "-i", f, "-vf", "fps=30," + vf, "-q:v", "2", f"{q}/%04d.jpg"], check=True)
         D["clips"][k] = len(os.listdir(q))
+    if full: D["map"] = remap(words, at, total, D["clips"])
     for i in (1, 3, 4): os.path.exists(f"{W}/g{i}.jpg") or subprocess.run(["pdftoppm", "-r", "100", "-f", str(i), "-l", str(i), "-singlefile", "-jpeg", os.environ.get("GUIDE", "/mnt/project-files/guides/gajd-21/gajd-21-dva-pomoshchnika.pdf"), f"{W}/g{i}"], check=True)
     css = ":root{" + ";".join(f"--{k}:{x}" for k, x in P["col"].items()) + "}"
     page = open(V3 + "/v3.html").read().replace("/*VARIANT*/", f"D={json.dumps(D, ensure_ascii=False)};const B={json.dumps(B, ensure_ascii=False)},A={json.dumps(at)},N={v},SFX=[];\n" + JS + P["js"]).replace("<style>", "<style>" + css, 1).replace("</style>", CSS + "</style>", 1)

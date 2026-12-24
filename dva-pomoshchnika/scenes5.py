@@ -12,7 +12,7 @@ CSS = """
 """
 SUB = [["a1:обычно", "usually: the chat fills up"], ["a2:он", "it gets confused and makes things up"], ["b:открываешь", "a new chat is empty: explain it all again"], ["c:поэтому", "so I set up two helpers"], ["d:первый", "the first one finishes"],
        ["e:я", "I call it, and it saves what we did,"], ["e:что2", "what we decided and where we stopped"], ["f:и", "all of it in my notes, not in the chat"], ["g:второй", "the second one continues"], ["h:в", "in a new chat I type: let's continue the project"],
-       ["p1:второй", "it brings up only what's needed"], ["p1:и", "and we go on from the same place"], ["p2:обоих", "both are free: guide 21 in my Telegram"], ["p2:ссылка", "the link is in my bio"], ["p3:перешли", "send it to someone who starts from zero"]]
+       ["p1:он", "it brings up only what's needed"], ["p1:второй", "it brings up only what's needed"], ["p1:и", "and we go on from the same place"], ["p2:обоих", "both are free: guide 21 in my Telegram"], ["p2:ссылка", "the link is in my bio"], ["p3:перешли", "send it to someone who starts from zero"]]
 JS = """
 const S=(t,k)=>SFX.push([t,k]),en=(...a)=>a[N-1],z=x=>x-.06;
 const win=(title,inner,top=210,h=930,id='w')=>`<div class="x win" id=${id} style="top:${top}px;height:${h}px"><div class=bar>${title}</div>${inner}</div>`;
@@ -21,7 +21,7 @@ const at=(s,w)=>B[s+':'+w];
 // the user's laptop: his frame + drawn screen + his hand above it
 function lap(n,a,b,enter,inner,up){
  scene(a,b,enter,`<div class="vid lap"><img class=v data-n=${n} data-f=0 data-s=1 data-z=1><div class=scr>${inner}<div class=gl></div></div><img class=v data-n=${n} data-f=0 data-s=1 data-z=1 data-hand=1></div>`,(t,e,T)=>{
-  const i=Math.max(0,Math.min(D.M[n].length-1,Math.round(t*30)));$('.scr',e).style.transform=`matrix3d(${D.M[n][i]})`;up&&up(t,e)})}
+  const i=Math.max(0,Math.min(D.M[n].length-1,(q=>D.map?D.map[n][Math.max(0,Math.min(D.map[n].length-1,q))]:q)(Math.round(t*30))));$('.scr',e).style.transform=`matrix3d(${D.M[n][i]})`;up&&up(t,e)})}
 function face(b,head,up){scene(0,b,'cut',`<div id=fz>${pic('face',0,1920,1,1)}</div><div class=top></div>${head}`,(t,e)=>up(t,e),1);scenes[scenes.length-1].subTop=1385}
 const zoomAt=(e,t,q,k=.09)=>$('#fz',e).style.transform=`scale(${1+.03*cl(t/3)+(t>q?k:0)})`;
 const bar=(top,w)=>`<div class=x id=mt style="left:130px;top:${top}px;width:${w}px;height:44px;border-radius:22px;background:#2A3242;overflow:hidden"><div id=mi style="height:100%;border-radius:22px;background:#FF4B3A"></div></div>`;
