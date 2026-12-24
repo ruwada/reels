@@ -61,8 +61,10 @@ def voice(hook, cache, tts):
 
 
 PARTS = {"3": dict(f3="Перестань", a1="Обычно", a2="он", b="Открываешь", c="Поэтому", d="Первый", e="Я", f="И", g="Второй", h="В", p1="Он", p2="Обоих", p3="Перешли"),   # the first word of every part
-         "4": dict(f4="Даю", a1="Обычно", a2="он", b="Открываешь", c="Поэтому", d="Первый", e="Я", f="И", g="Второй", h="В", p1="Он", p2="Файлы", p3="Перешли")}
-PAUSE = {"мешаешь.": .14, "объясняй.": .15, "помощников.": .1, "чате.": .1, "остановились.": .08, "проектом».": .16, "места.": .22, "профиля.": .12, "конце.": .16, "агента.": .1}
+         "4": dict(f4="Даю", a1="Обычно", a2="он", b="Открываешь", c="Поэтому", d="Первый", e="Я", f="И", g="Второй", h="В", p1="Он", p2="Файлы", p3="Перешли"),
+         "5": dict(f4="Даю", a1="Обычно", a2="он", b="Открываешь", c="Первый", e="записывает", r="А", r2="Почему", k="Ещё", h="Утром", g="Включается", p="Он", q="Сверяет", n="сам", w="Одна", p2="Файлы", p3="Перешли")}
+SHOW = {"Энд": "End", "Эйджент": "Agent", "Континью": "Continue"}   # spoken -> written
+PAUSE = {"мешаешь.": .14, "объясняй.": .15, "помощников.": .1, "чате.": .1, "остановились.": .08, "проектом».": .16, "места.": .22, "пароли.": .16, "лимиты.": .1, "шаг.": .1, "пересказа.": .22, "Эйджент.": .08, "профиля.": .12, "конце.": .16, "агента.": .1}
 
 
 def voice_full(tts, v):
@@ -78,9 +80,10 @@ def voice_full(tts, v):
 def remap(words, at, total, L, v):
     """Which source frame to show in every frame of a scene."""
     names = list(at); out = {}
-    if v == "4": out["k"] = np.arange(150) * .95; out["k2"] = np.arange(60) * .65 + 107
+    if v in "45": out["k"] = np.arange(150) * .95; out["k2"] = np.arange(60) * .65 + 107
     else: out["face"] = lips(words, at)
     for n in ("a1", "a2", "c", "g", "h"):
+        if n not in L: continue
         d = (at[names[names.index(n) + 1]] - at[n] + .32) * 30; k = min(1.25, max(.6, L[n] / d)); out[n] = np.arange(int(d) + 4) * (k if L[n] < d else min(k, 1))
     return {n: [int(min(round(v), L[n] - 1)) for v in x] for n, x in out.items()}
 
@@ -126,13 +129,14 @@ def main(v, cache, tts, broll, out, stills=None):
         k = x["w"].strip(".,:?!").lower(); s = next(z for z in reversed(at) if at[z] <= x["s"] + .02); n[s, k] = n.get((s, k), 0) + 1; B[f"{s}:{k}" + (str(n[s, k]) if n[s, k] > 1 else "")] = x["s"]
         if x["w"] == "двадцать": x["w"] = "21"
         elif x["w"].strip(".") == "один" and W2 and W2[-1]["w"] == "21": W2[-1].update(e=x["e"], w="21" + x["w"][4:]); continue
+        else: x["w"] = next((x["w"].replace(a, b) for a, b in SHOW.items() if a in x["w"]), x["w"])
         W2.append(x)
     for x in W2: x["w"] += "." if "cut" in x and x["w"][-1] not in ".?!" else ""          # subtitles never run over a cut
-    en = [[B[a], s] for a, s in P["en"] + [x for x in SUB if x[0] not in P.get("skip", ())] if a in B]; en.sort(key=lambda x: x[0]); en = [[0 if i == 0 else a - .05, en[i + 1][0] - .05 if i + 1 < len(en) else total, s] for i, (a, s) in enumerate(en)]
+    en = [[B[a], s] for a, s in P["en"] + ([] if P.get("own") else [x for x in SUB if x[0] not in P.get("skip", ())]) if a in B]; en.sort(key=lambda x: x[0]); en = [[0 if i == 0 else a - .05, en[i + 1][0] - .05 if i + 1 < len(en) else total, s] for i, (a, s) in enumerate(en)]
     D = {"subs": [{"w": w, "k": k, "a": a, "b": e} for w, k, a, e in plan(W2, total)], "en": en, "subTop": 1200, "clips": {}, "total": total, "M": {}}
-    for k in ("a1", "a2", "c", "g", "h") + (("k", "k2") if v == "4" else ()):
+    for k in ("a1", "a2", "c", "g", "h") + (("k", "k2") if v in "45" else ()):
         q = k[0] if k == "k2" else k; laptop(q, cache); D["M"][k] = json.load(open(f"{cache}/hand2_{q}/m.json")); D["clips"][k] = len(D["M"][k]); l = f"{W}/clips/{k}"; os.path.islink(l) or os.symlink(f"{cache}/hand2_{q}", l)
-    fit = "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920"; C = {} if v == "4" else {"face": (f"{cache}/{hook}.mov", "crop=950:1688:65:24,scale=1080:1920:flags=lanczos")}
+    fit = "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920"; C = {} if v in "45" else {"face": (f"{cache}/{hook}.mov", "crop=950:1688:65:24,scale=1080:1920:flags=lanczos")}
     C.update({k: (f"{broll}/{f.split('@')[0]}.mp4@{f.split('@')[1]}", fit + x) for k, (f, x) in P["clips"].items()})
     for k, (f, vf) in C.items():
         q = f"{W}/clips/{k}"; f, _, ss = f.partition("@")
